@@ -15,10 +15,9 @@
   <div class="container">
 
     <h2 class="text-center">{{user}}</h2>
-    <h4 class="text-center">Year {{ selected_year }}</h4>
     <p class="text-center"><a href="{{ url_for('index', year=selected_year) }}">Back to leaderboard</a></p>
     <form method="get" action="{{ url_for('user_page', uid=uid) }}" class="text-center" style="margin-bottom: 20px;">
-      <label for="year"><b>Year:</b></label>
+      <label for="year"><b>Viewing:</b></label>
       <select id="year" name="year">
         {% for y in year_options %}
           <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>

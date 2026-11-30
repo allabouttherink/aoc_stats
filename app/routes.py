@@ -2,7 +2,7 @@
 import logging
 import datetime
 
-from flask import render_template, abort, request
+from flask import render_template, abort, request, redirect, url_for
 
 from app import app, charts
 
@@ -96,6 +96,45 @@ def user_page(uid):
 
     return render_template('user.html', aoc=aoc, stars=stars, user=user, uid=uid,
         selected_year=selected_year, year_options=get_year_options())
+
+@app.route('/day/<day>')
+def day_page(day):
+    '''Per-day fastest star solves page.'''
+    selected_year = get_selected_year()
+    aoc = app.get_aoc(selected_year)
+
+    try:
+        day = int(day)
+    except ValueError:
+        abort(400)
+
+    if day < 1 or day > 25:
+        abort(404)
+
+    star1 = sorted(aoc.get_stars(days=[day], idxs=[1]), key=lambda s: aoc.star_elapsed(s))
+    star2 = sorted(aoc.get_stars(days=[day], idxs=[2]), key=lambda s: aoc.star_elapsed(s))
+
+    return render_template('day.html', aoc=aoc, day=day,
+        star1=star1, star2=star2,
+        day_options=list(range(1, 26)),
+        prev_day=(day - 1) if day > 1 else None,
+        next_day=(day + 1) if day < 25 else None,
+        selected_year=selected_year, year_options=get_year_options())
+
+@app.route('/day')
+def day_select():
+    '''Query-param day selector that redirects to canonical day URL.'''
+    selected_year = get_selected_year()
+    day_val = request.args.get('day')
+    try:
+        day = int(day_val)
+    except (TypeError, ValueError):
+        abort(400)
+
+    if day < 1 or day > 25:
+        abort(404)
+
+    return redirect(url_for('day_page', day=day, year=selected_year))
 
 #
 # template helpers

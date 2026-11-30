@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block scripts %}
+  {{super()}}
+{% endblock %}
+
+{% block content %}
+  <div class="container">
+
+    <h2 class="text-center">Day {{ "%02d" % day }} Fastest Solves</h2>
+    <p class="text-center"><a href="{{ url_for('index', year=selected_year) }}">Back to leaderboard</a></p>
+
+    <form method="get" action="{{ url_for('day_page', day=day) }}" class="text-center" style="margin-bottom: 20px;">
+      <label for="year"><b>Viewing:</b></label>
+      <select id="year" name="year">
+        {% for y in year_options %}
+          <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-default btn-sm">Switch</button>
+    </form>
+
+    <form method="get" action="{{ url_for('day_select') }}" class="text-center" style="margin-bottom: 10px;">
+      <input type="hidden" name="year" value="{{ selected_year }}" />
+      <label for="day"><b>Day:</b></label>
+      <select id="day" name="day">
+        {% for d in day_options %}
+          <option value="{{ d }}" {% if d == day %}selected{% endif %}>Day {{ "%02d" % d }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-default btn-sm">Go</button>
+    </form>
+
+    <p class="text-center" style="margin-bottom: 18px;">
+      {% if prev_day %}
+        <a class="btn btn-default btn-xs" href="{{ url_for('day_page', day=prev_day, year=selected_year) }}">&larr; Day {{ "%02d" % prev_day }}</a>
+      {% endif %}
+      {% if next_day %}
+        <a class="btn btn-default btn-xs" href="{{ url_for('day_page', day=next_day, year=selected_year) }}">Day {{ "%02d" % next_day }} &rarr;</a>
+      {% endif %}
+    </p>
+
+    <div class="row">
+      <div class="col-sm-6">
+        <h4 class="text-center">Star 1 (from unlock)</h4>
+        <div class="table-responsive">
+          <table class="table table-hover table-striped">
+            <thead>
+              <tr>
+                <th class="text-center">Rank</th>
+                <th class="text-center">User</th>
+                <th class="text-center">Solve Time</th>
+                <th class="text-center">Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if star1 %}
+                {% for s in star1 %}
+                <tr>
+                  <td>{{ loop.index }}</td>
+                  <td><a href="{{ url_for('user_page', uid=s.uid, year=selected_year) }}">{{ s.user if s.user else "anon%s" % s.uid }}</a></td>
+                  <td>{{ aoc.star_elapsed(s) }}</td>
+                  <td>{{ moment(s.time).format('MM/DD/YY hh:mm:ssA') }}</td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="4" class="text-center">No Star 1 solves yet for this day/year.</td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="col-sm-6">
+        <h4 class="text-center">Star 2 (from Star 1)</h4>
+        <div class="table-responsive">
+          <table class="table table-hover table-striped">
+            <thead>
+              <tr>
+                <th class="text-center">Rank</th>
+                <th class="text-center">User</th>
+                <th class="text-center">Solve Time</th>
+                <th class="text-center">Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if star2 %}
+                {% for s in star2 %}
+                <tr>
+                  <td>{{ loop.index }}</td>
+                  <td><a href="{{ url_for('user_page', uid=s.uid, year=selected_year) }}">{{ s.user if s.user else "anon%s" % s.uid }}</a></td>
+                  <td>{{ aoc.star_elapsed(s) }}</td>
+                  <td>{{ moment(s.time).format('MM/DD/YY hh:mm:ssA') }}</td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="4" class="text-center">No Star 2 solves yet for this day/year.</td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+{% endblock %}
