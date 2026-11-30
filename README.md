@@ -8,8 +8,6 @@ From the top of the repo do the following:
 * Setup venv: `pip3 install -r requirements.txt`
 
 ## Configure
-Do not hardcode secrets in `config.py`.
-
 Use environment variables in one of these ways:
 
 1) Create a local `.env` file (recommended)

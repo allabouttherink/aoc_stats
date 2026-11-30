@@ -1,4 +1,5 @@
 '''Utility functions to generate chart data.'''
+import colorsys
 
 COLORS = [
     'rgb(255, 0, 41)',
@@ -12,6 +13,12 @@ COLORS = [
     'rgb(179, 233, 0)',
     'rgb(196, 46, 96)',
 ]
+
+def gen_user_color(uid):
+    '''Generate deterministic color for each user based on user id'''
+    x = (uid % 360) / 360.0
+    r = colorsys.hsv_to_rgb(x, 1.0, 1.0)
+    return 'rgb(%d, %d, %d)' % (r[0]*255, r[1]*255, r[2]*255)
 
 def get_csum_chart(aoc):
     '''Generate data structure for cumulative score (leaderboard) chart.'''
@@ -32,9 +39,12 @@ def get_csum_chart(aoc):
             udata.append({'x': star.time, 'y': pts})
             uinfo.append({'day': star.day, 'idx': star.idx})
 
+        if pts == 0:
+            continue
+
         chart.append({
             'label': aoc.users[uid],
-            'backgroundColor': COLORS[n % len(COLORS)],
+            'backgroundColor': gen_user_color(uid),
             'data': udata,
             'uinfo': uinfo
         })
