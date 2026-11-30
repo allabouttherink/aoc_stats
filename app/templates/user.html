@@ -15,6 +15,17 @@
   <div class="container">
 
     <h2 class="text-center">{{user}}</h2>
+    <h4 class="text-center">Year {{ selected_year }}</h4>
+    <p class="text-center"><a href="{{ url_for('index', year=selected_year) }}">Back to leaderboard</a></p>
+    <form method="get" action="{{ url_for('user_page', uid=uid) }}" class="text-center" style="margin-bottom: 20px;">
+      <label for="year"><b>Year:</b></label>
+      <select id="year" name="year">
+        {% for y in year_options %}
+          <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-default btn-sm">Switch</button>
+    </form>
     <h5 class="text-center">Last Update: {{ moment(aoc.ts).format('MM/DD/YY hh:mm:ssA') }}</h5>
 
     <h4 class="text-center">Personal Times</h4>
@@ -31,13 +42,19 @@
               </tr>
             </thead>
             <tbody>
-            {% for day in range(aoc.days | max, 0, -1) %}
+            {% if aoc.days %}
+              {% for day in range(aoc.max_day, 0, -1) %}
+                <tr>
+                    <td>{{ day }} </td>
+                    <td>{{ aoc.star_elapsed(stars[(day,1)]) if (day,1) in stars else '-' }}</td>
+                    <td>{{ aoc.star_elapsed(stars[(day,2)]) if (day,2) in stars else '-' }}</td>
+                </tr>
+              {% endfor %}
+            {% else %}
               <tr>
-                  <td>{{ day }} </td>
-                  <td>{{ stars[(day,1)] | star_elapsed if (day,1) in stars else '-' }}</td>
-                  <td>{{ stars[(day,2)] | star_elapsed if (day,2) in stars else '-' }}</td>
+                <td colspan="3" class="text-center">No star data available for this year.</td>
               </tr>
-            {% endfor %}
+            {% endif %}
             </tbody>
           </table>
 

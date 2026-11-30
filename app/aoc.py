@@ -10,14 +10,22 @@ LOG = logging.getLogger('aoc_stats')
 class AOC(object):
     '''Main class for AOC data'''
 
-    # AOC event start time (unix timestamp, EST)
-    START = 1733029200
+    @staticmethod
+    def get_event_start(year):
+        '''AOC day 1 unlock is midnight EST on Dec 1 (05:00 UTC).'''
+        return datetime.datetime(year, 12, 1, 5, 0, 0)
 
-    def __init__(self, app):
+    def __init__(self, app, year=None):
         self.app = app
 
+        # event timing setup
+        default_year = app.get_default_year() if hasattr(app, 'get_default_year') else datetime.datetime.utcnow().year
+        self.year = int(year or default_year)
+        self.start = self.get_event_start(self.year)
+        self.leaderboard_id = app.config['AOC_LEADERBOARD_ID']
+
         # connection setup
-        self.url = app.config['AOC_URL']
+        self.url = self.get_url(self.year)
         self.session = app.config['SESSION_KEY']
         self.user_agent = app.config['USER_AGENT']
         if not self.url or not self.session or not self.user_agent:
@@ -26,7 +34,8 @@ class AOC(object):
             raise RuntimeError('bad config')
 
         # cache file setup
-        self.cache_file = app.config['CACHE_FILE']
+        self.cache_file = app.config['CACHE_FILE_TEMPLATE'].format(year=self.year)
+        os.makedirs(os.path.dirname(self.cache_file), exist_ok=True)
         self.do_update = app.config['DATA_UPDATE']
         if not self.do_update:
             if not os.path.exists(self.cache_file):
@@ -44,6 +53,27 @@ class AOC(object):
         # do initial update
         if self.do_update:
             self.update()
+
+    def get_url(self, year):
+        '''Build year-specific leaderboard URL.'''
+        # explicit URL override (supports optional format placeholders)
+        base_url = self.app.config.get('AOC_URL')
+        if base_url and ('{year}' in base_url or '{leaderboard_id}' in base_url):
+            try:
+                return base_url.format(year=year, leaderboard_id=self.leaderboard_id)
+            except KeyError:
+                return base_url
+
+        # standard templated URL (preferred for dynamic year switching)
+        template = self.app.config.get('AOC_URL_TEMPLATE')
+        if template and self.leaderboard_id:
+            return template.format(year=year, leaderboard_id=self.leaderboard_id)
+
+        # fallback to fixed URL when no template is available
+        if base_url:
+            return base_url
+
+        return ''
 
     def update(self):
         '''Fetch data from API and parse.'''
@@ -147,8 +177,7 @@ class AOC(object):
         '''
         # calc from day start
         if star.idx == 1:
-            day_start = self.START + (star.day-1)*(3600*24)
-            day_start = datetime.datetime.utcfromtimestamp(day_start)
+            day_start = self.start + datetime.timedelta(days=star.day-1)
             rv = star.time - day_start
 
         # calc star2 - star1
@@ -179,7 +208,7 @@ class Star(object):
         return self.time < other.time
 
     def __eq__(self, other):
-        if isinstance(other, A):
+        if isinstance(other, Star):
             return self.__key() == other.__key()
         return NotImplemented
 

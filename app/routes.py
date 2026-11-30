@@ -2,11 +2,24 @@
 import logging
 import datetime
 
-from flask import render_template, abort
+from flask import render_template, abort, request
 
 from app import app, charts
 
 LOG = logging.getLogger('aoc_stats')
+
+def get_selected_year():
+    '''Resolve selected year from query string or config default.'''
+    year_val = request.args.get('year') or app.get_default_year()
+    try:
+        return int(year_val)
+    except ValueError:
+        abort(400)
+
+def get_year_options():
+    '''Year options for UI selector.'''
+    current = datetime.datetime.utcnow().year
+    return list(range(current, 2014, -1))
 
 @app.errorhandler(400)
 def bad_request(error):
@@ -24,7 +37,8 @@ def not_found_error(error):
 @app.route('/index')
 def index():
     '''Landing page.'''
-    aoc = app.aoc
+    selected_year = get_selected_year()
+    aoc = app.get_aoc(selected_year)
     stars = aoc.get_all_points()
 
     # user stats
@@ -60,13 +74,15 @@ def index():
     # latest stars (last 10)
     latest_stars = sorted(aoc.get_stars(), reverse=True)[:10]
 
-    return render_template('index.html', aoc=app.aoc, csum_chart=csum_chart,
-            users=users, wchart=whisker_chart, latest_stars=latest_stars)
+    return render_template('index.html', aoc=aoc, csum_chart=csum_chart,
+        users=users, wchart=whisker_chart, latest_stars=latest_stars,
+        selected_year=selected_year, year_options=get_year_options())
 
 @app.route('/user/<uid>')
 def user_page(uid):
     '''Per-user statistics page.'''
-    aoc = app.aoc
+    selected_year = get_selected_year()
+    aoc = app.get_aoc(selected_year)
 
     try:
         uid = int(uid)
@@ -78,7 +94,8 @@ def user_page(uid):
 
     stars = {(x.day,x.idx):x for x in aoc.get_stars(uids=[uid])}
 
-    return render_template('user.html', aoc=aoc, stars=stars, user=user)
+    return render_template('user.html', aoc=aoc, stars=stars, user=user, uid=uid,
+        selected_year=selected_year, year_options=get_year_options())
 
 #
 # template helpers
@@ -89,4 +106,4 @@ def template_max(it):
 
 @app.template_filter('star_elapsed')
 def template_star_elapsed(star):
-    return app.aoc.star_elapsed(star)
+    return app.get_aoc(get_selected_year()).star_elapsed(star)
